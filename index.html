@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบวิเคราะห์การลงทุนเครื่องจักร | Machine Investment Analysis</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- PDF & Image Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Kanit', sans-serif; 
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%); 
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .exporting .glass-card {
+            backdrop-filter: none !important;
+            background: #ffffff !important;
+        }
+        @media print { .no-print { display: none !important; } }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 antialiased py-6 px-4 md:py-12">
+
+    <div class="max-w-6xl mx-auto">
+        <!-- Header Section -->
+        <div class="text-center mb-10 no-print">
+            <h1 class="text-3xl md:text-5xl font-extrabold text-blue-900 tracking-tight">
+                Machine Investment <span class="text-blue-600">Pro</span>
+            </h1>
+            <p class="text-slate-500 mt-3 text-lg">วิเคราะห์ความคุ้มค่าของการลงทุน (NPV, IRR, ROI, Payback Period)</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Sidebar: Input Form -->
+            <div class="lg:col-span-4 space-y-6 no-print">
+                <div class="glass-card p-8 rounded-3xl shadow-xl border-t-8 border-blue-600">
+                    <h2 class="text-xl font-bold mb-6 text-slate-700">ตั้งค่าโปรเจกต์</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-600 mb-1">หัวข้อโปรเจกต์</label>
+                            <input type="text" id="project_title" value="โปรเจกต์ลงทุนเครื่องจักรใหม่" class="w-full px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-600 mb-1">รายละเอียด</label>
+                            <textarea id="project_desc" rows="3" class="w-full px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500 text-sm">การจัดหาเครื่องจักรเพื่อเพิ่มกำลังการผลิต 20%</textarea>
+                        </div>
+                        <hr class="border-slate-100">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-600 mb-1">เงินลงทุนเริ่มต้น (บาท)</label>
+                            <input type="number" id="cost_initial" value="1500000" class="w-full px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-green-700 mb-1">รายได้ต่อปี (บาท)</label>
+                                <input type="number" id="revenue_annual" value="650000" class="w-full px-4 py-2 rounded-xl border border-green-100 bg-green-50 outline-none focus:ring-2 focus:ring-green-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-red-700 mb-1">ค่าใช้จ่ายต่อปี (บาท)</label>
+                                <input type="number" id="expense_annual" value="150000" class="w-full px-4 py-2 rounded-xl border border-red-100 bg-red-50 outline-none focus:ring-2 focus:ring-red-500">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-600 mb-1">อัตราลด (%)</label>
+                                <input type="number" id="discount_rate" value="8" class="w-full px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-600 mb-1">อายุงาน (ปี)</label>
+                                <input type="number" id="life_years" value="5" class="w-full px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="performAnalysis()" class="w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg transition-all active:scale-95">วิเคราะห์ข้อมูล</button>
+                </div>
+                <div id="status_indicator" class="hidden glass-card p-6 rounded-3xl border-l-8 shadow-lg">
+                    <h3 id="status_title" class="text-xl font-bold"></h3>
+                    <p id="status_desc" class="text-sm mt-2 text-slate-600"></p>
+                </div>
+            </div>
+
+            <!-- Main Results Area -->
+            <div id="report_area" class="lg:col-span-8 space-y-6">
+                <!-- Export Buttons -->
+                <div class="flex justify-end space-x-2 no-print">
+                    <button onclick="downloadImage()" class="px-4 py-2 bg-white border rounded-xl text-xs font-bold hover:bg-slate-50">บันทึกรูปภาพ</button>
+                    <button onclick="downloadPDF()" class="px-4 py-2 bg-red-600 text-white rounded-xl text-xs font-bold hover:bg-red-700">โหลด PDF</button>
+                </div>
+
+                <div id="display_info" class="hidden glass-card p-6 rounded-3xl border-l-4 border-slate-300">
+                    <h2 id="display_title" class="text-2xl font-bold text-blue-900"></h2>
+                    <p id="display_desc" class="text-slate-600 mt-2 whitespace-pre-line text-sm"></p>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="glass-card p-4 rounded-2xl border-b-4 border-blue-500 text-center">
+                        <p class="text-[10px] text-slate-400 uppercase font-bold">NPV (บาท)</p>
+                        <p id="val_npv" class="text-lg font-bold mt-1">-</p>
+                    </div>
+                    <div class="glass-card p-4 rounded-2xl border-b-4 border-emerald-500 text-center">
+                        <p class="text-[10px] text-slate-400 uppercase font-bold">IRR (%)</p>
+                        <p id="val_irr" class="text-lg font-bold mt-1">-</p>
+                    </div>
+                    <div class="glass-card p-4 rounded-2xl border-b-4 border-amber-500 text-center">
+                        <p class="text-[10px] text-slate-400 uppercase font-bold">ROI (%)</p>
+                        <p id="val_roi" class="text-lg font-bold mt-1">-</p>
+                    </div>
+                    <div class="glass-card p-4 rounded-2xl border-b-4 border-purple-500 text-center">
+                        <p class="text-[10px] text-slate-400 uppercase font-bold">คืนทุน (ปี)</p>
+                        <p id="val_payback" class="text-lg font-bold mt-1">-</p>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 rounded-3xl h-[400px]">
+                    <canvas id="investChart"></canvas>
+                </div>
+
+                <div class="glass-card rounded-3xl overflow-hidden border">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 border-b">
+                            <tr>
+                                <th class="px-6 py-4">ปี</th>
+                                <th class="px-6 py-4 text-right">เงินสดสุทธิ</th>
+                                <th class="px-6 py-4 text-right">สะสม</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table_content"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chartInstance = null;
+        const currency = (val) => new Intl.NumberFormat('th-TH').format(Math.round(val));
+
+        function calcIRR(flows) {
+            if (!flows.some(f => f < 0) || !flows.some(f => f > 0)) return NaN;
+            let irr = 0.1, low = -1.0, high = 10.0;
+            for (let i = 0; i < 100; i++) {
+                let npv = 0;
+                for (let t = 0; t < flows.length; t++) npv += flows[t] / Math.pow(1 + irr, t);
+                if (Math.abs(npv) < 0.01) return irr * 100;
+                if (npv > 0) low = irr; else high = irr;
+                irr = (low + high) / 2;
+            }
+            return irr * 100;
+        }
+
+        function performAnalysis() {
+            const title = document.getElementById('project_title').value;
+            const desc = document.getElementById('project_desc').value;
+            const initial = parseFloat(document.getElementById('cost_initial').value) || 0;
+            const rev = parseFloat(document.getElementById('revenue_annual').value) || 0;
+            const exp = parseFloat(document.getElementById('expense_annual').value) || 0;
+            const rate = (parseFloat(document.getElementById('discount_rate').value) || 0) / 100;
+            const years = parseInt(document.getElementById('life_years').value) || 1;
+
+            const annualFlow = rev - exp;
+            let flows = [-initial], cumulative = [-initial], labels = ["ปีที่ 0"], tableHTML = "", totalNPV = -initial, payback = null;
+
+            document.getElementById('display_info').classList.remove('hidden');
+            document.getElementById('display_title').innerText = title || "รายงานการลงทุน";
+            document.getElementById('display_desc').innerText = desc || "";
+
+            tableHTML += `<tr class="bg-red-50/50"><td class="px-6 py-4 font-bold">0</td><td class="px-6 py-4 text-right">-${currency(initial)}</td><td class="px-6 py-4 text-right font-bold text-red-600">-${currency(initial)}</td></tr>`;
+
+            let currentSum = -initial;
+            for (let i = 1; i <= years; i++) {
+                flows.push(annualFlow);
+                totalNPV += annualFlow / Math.pow(1 + rate, i);
+                let prevSum = currentSum;
+                currentSum += annualFlow;
+                cumulative.push(currentSum);
+                labels.push(`ปีที่ ${i}`);
+                if (payback === null && currentSum >= 0 && annualFlow > 0) payback = (i - 1) + (Math.abs(prevSum) / annualFlow);
+                tableHTML += `<tr><td class="px-6 py-4">${i}</td><td class="px-6 py-4 text-right text-emerald-600">+${currency(annualFlow)}</td><td class="px-6 py-4 text-right font-bold ${currentSum < 0 ? 'text-red-500' : 'text-blue-600'}">${currency(currentSum)}</td></tr>`;
+            }
+
+            document.getElementById('val_npv').innerText = currency(totalNPV);
+            document.getElementById('val_irr').innerText = isNaN(calcIRR(flows)) ? "N/A" : calcIRR(flows).toFixed(2) + "%";
+            document.getElementById('val_roi').innerText = initial === 0 ? "0%" : ((((annualFlow * years) - initial) / initial) * 100).toFixed(1) + "%";
+            document.getElementById('val_payback').innerText = payback ? payback.toFixed(2) : "ไม่คืนทุน";
+            document.getElementById('table_content').innerHTML = tableHTML;
+
+            const status = document.getElementById('status_indicator');
+            status.classList.remove('hidden');
+            status.className = totalNPV > 0 ? "glass-card p-6 rounded-3xl border-l-8 border-emerald-500 bg-emerald-50" : "glass-card p-6 rounded-3xl border-l-8 border-red-500 bg-red-50";
+            document.getElementById('status_title').innerText = totalNPV > 0 ? "แนะนำให้ลงทุน" : "ไม่แนะนำให้ลงทุน";
+            document.getElementById('status_desc').innerText = totalNPV > 0 ? "โครงการคุ้มค่า มีมูลค่าปัจจุบันเป็นบวก" : "โครงการมีความเสี่ยง เนื่องจาก NPV ติดลบ";
+
+            updateChart(labels, cumulative);
+        }
+
+        function updateChart(labels, data) {
+            const ctx = document.getElementById('investChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'เงินสดสะสม',
+                        data: data,
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 3,
+                        pointRadius: 4
+                    }, {
+                        label: 'เส้นศูนย์',
+                        data: Array(labels.length).fill(0),
+                        borderColor: '#f43f5e',
+                        borderDash: [5, 5],
+                        borderWidth: 1,
+                        pointRadius: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        async function downloadPDF() {
+            document.body.classList.add('exporting');
+            const opt = { margin: 0.5, filename: 'report.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } };
+            await html2pdf().set(opt).from(document.getElementById('report_area')).save();
+            document.body.classList.remove('exporting');
+        }
+
+        async function downloadImage() {
+            document.body.classList.add('exporting');
+            const canvas = await html2canvas(document.getElementById('report_area'), { scale: 2 });
+            const link = document.createElement('a');
+            link.download = 'report.png';
+            link.href = canvas.toDataURL();
+            link.click();
+            document.body.classList.remove('exporting');
+        }
+
+        window.onload = performAnalysis;
+    </script>
+</body>
+</html>
+
